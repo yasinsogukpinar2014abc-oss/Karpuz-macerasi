@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Karpuz Macerası: Giriş Menülü</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1a0c00;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        /* 🎬 ANA GİRİŞ MENÜSÜ */
+        #girisEkrani {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a0c00, #3a200a);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20; /* En üstte durması için */
+            transition: opacity 0.5s ease;
+        }
+        
+        .oyun-baslik {
+            color: #11ff22;
+            font-size: 42px;
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 3px 3px 6px #000;
+            margin-bottom: 10px;
+        }
+        
+        .oyun-altbaslik {
+            color: #ffcc00;
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 40px;
+            text-shadow: 1px 1px 3px #000;
+        }
+
+        /* 🟢 OYUNA BAŞLA BUTONU */
+        .basla-buton {
+            padding: 18px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #11ff22, #00aa11);
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,255,0,0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .basla-buton:active {
+            transform: scale(0.95);
+            box-shadow: 0 4px 10px rgba(0,255,0,0.2);
+        }
+
+        /* 📊 OYUN İÇİ ARAYÜZ (İlk başta gizli) */
+        #arayuz {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-size: 26px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none;
+            z-index: 5;
+            display: none;
+        }
+        
+        #ipucu {
+            position: absolute;
+            bottom: 120px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #ffcc00;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 1px 1px 3px #000;
+            pointer-events: none;
+            z-index: 5;
+            display: none;
+            animation: yanSon 1.5s infinite;
+        }
+        
+        @keyframes yanSon {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Dokunma Alanları */
+        .kontrol-alani {
+            position: absolute;
+            bottom: 0;
+            height: 100%;
+            z-index: 2;
+            display: none;
+        }
+        #solAlan { left: 0; width: 40%; }
+        #sagAlan { right: 0; width: 40%; }
+        #ziplamaAlani { left: 40%; width: 20%; }
+
+        /* 💀 OYUN BİTTİ EKRANI */
+        #bittiEkrani {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff4444;
+            font-size: 30px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            border: 3px solid #ff4444;
+            z-index: 10;
+            width: 80%;
+            max-width: 300px;
+        }
+        
+        .tekrar-buton {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #11ff22, #00aa11);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <!-- 🎬 Giriş Menüsü Katmanı -->
+    <div id="girisEkrani">
+        <div class="oyun-baslik">KARPUZ MACERASI</div>
+        <div class="oyun-altbaslik">3D Sevimli Top Koşusu</div>
+        <button class="basla-buton" onclick="oyunuBaslat()">OYUNA BAŞLA</button>
+    </div>
+
+    <!-- 📊 Oyun İçi Ekranlar -->
+    <div id="arayuz">SKOR: <span id="skor">0</span></div>
+    <div id="ipucu">Yön için SAĞ/SOLA bas, atlamak için ORTAYA dokun!</div>
+    
+    <!-- 🕹️ Dokunmatik Kontrol Alanları -->
+    <div id="solAlan" class="kontrol-alani"></div>
+    <div id="ziplamaAlani" class="kontrol-alani"></div>
+    <div id="sagAlan" class="kontrol-alani"></div>
+    
+    <!-- 💀 Oyun Bitti Ekranı -->
+    <div id="bittiEkrani">
+        KARPUZ PARÇALANDI!<br>
+        <button class="tekrar-buton" onclick="yenidenBaslat()">YENİDEN DENE</button>
+    </div>
+
+    <script>
+        const sahne = new THREE.Scene();
+        sahne.background = new THREE.Color(0x120600);
+        sahne.fog = new THREE.FogExp2(0x120600, 0.03);
+
+        const kamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const light = new THREE.DirectionalLight(0xffffff, 1.4);
+        light.position.set(5, 15, 5);
+        sahne.add(light);
+        sahne.add(new THREE.AmbientLight(0x555555));
+
+        let karpuz, zemin;
+        let engeller = [];
+        let skor = 0;
+        let oyunAktif = false; // Oyun başta aktif değil, butonla başlayacak!
+        let platformGenisligi = 8;
+
+        let yercekimi = 0.012;
+        let dikeyHiz = 0;
+        let yerdeMi = true;
+
+        let solDokunuldu = false;
+        let sagDokunuldu = false;
+
+        function karpuzUret() {
+            const grup = new THREE.Group();
+            const govde = new THREE.Mesh(
+                new THREE.SphereGeometry(0.6, 32, 32),
+                new THREE.MeshStandardMaterial({ color: 0x118822, roughness: 0.5 })
+            );
+            grup.add(govde);
+
+            const gozGeo = new THREE.SphereGeometry(0.1, 16, 16);
+            const gozMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const bebekMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+            const bebekGeo = new THREE.SphereGeometry(0.04, 16, 16);
+
+            const solGoz = new THREE.Mesh(gozGeo, gozMat); solGoz.position.set(-0.2, 0.2, 0.52);
+            const solBebek = new THREE.Mesh(bebekGeo, bebekMat); solBebek.position.set(-0.2, 0.2, 0.6);
+            const sagGoz = new THREE.Mesh(gozGeo, gozMat); sagGoz.position.set(0.2, 0.2, 0.52);
+            const sagBebek = new THREE.Mesh(bebekGeo, bebekMat); sagBebek.position.set(0.2, 0.2, 0.6);
+            const agiz = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.05), bebekMat); agiz.position.set(0, -0.05, 0.56);
+
+            grup.add(solGoz, solBebek, sagGoz, sagBebek, agiz);
+            grup.position.set(0, 0.6, 0);
+            return grup;
+        }
+
+        function engelUret(zPozisyonu) {
+            const engelTuru = Math.random() > 0.5 ? 'GECIT' : 'ALCAK_DUVAR';
+
+            if (engelTuru === 'GECIT') {
+                const duvarGrup = new THREE.Group();
+                const boslukX = (Math.random() * 2 - 1) * 2;
+
+                const solParcaGenislik = (platformGenisligi / 2) + boslukX - 0.8;
+                const sagParcaGenislik = (platformGenisligi / 2) - boslukX - 0.8;
+
+                if (solParcaGenislik > 0.1) {
+                    const solDuvar = new THREE.Mesh(
+                        new THREE.BoxGeometry(solParcaGenislik, 2, 0.8),
+                        new THREE.MeshStandardMaterial({ color: 0x8b0000 })
+                    );
+                    solDuvar.position.set(-platformGenisligi/2 + solParcaGenislik/2, 1, 0);
+                    duvarGrup.add(solDuvar);
+                }
+
+                if (sagParcaGenislik > 0.1) {
+                    const sagDuvar = new THREE.Mesh(
+                        new THREE.BoxGeometry(sagParcaGenislik, 2, 0.8),
+                        new THREE.MeshStandardMaterial({ color: 0x8b0000 })
+                    );
+                    sagDuvar.position.set(platformGenisligi/2 - sagParcaGenislik/2, 1, 0);
+                    duvarGrup.add(sagDuvar);
+                }
+
+                duvarGrup.position.z = zPozisyonu;
+                duvarGrup.userData = { tur: 'GECIT' };
+                sahne.add(duvarGrup);
+                engeller.push(duvarGrup);
+            } else {
+                const alcakEngel = new THREE.Mesh(
+                    new THREE.BoxGeometry(platformGenisligi, 0.6, 0.8),
+                    new THREE.MeshStandardMaterial({ color: 0xff8c00 })
+                );
+                alcakEngel.position.set(0, 0.3, zPozisyonu);
+                alcakEngel.userData = { tur: 'ALCAK_DUVAR' };
+                sahne.add(alcakEngel);
+                engeller.push(alcakEngel);
+            }
+        }
+
+        // 🚀 OYUNA BAŞLA BUTONUNA TIKLANDIĞINDA ÇALIŞACAK FONKSİYON
+        function oyunuBaslat() {
+            // Menüyü gizle
+            document.getElementById('girisEkrani').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('girisEkrani').style.display = 'none';
+            }, 500);
+
+            // Oyun arayüzlerini ve dokunma alanlarını göster
+            document.getElementById('arayuz').style.display = 'block';
+            document.getElementById('ipucu').style.display = 'block';
+            document.querySelectorAll('.kontrol-alani').forEach(el => el.style.display = 'block');
+
+            // Oyunu aktif et
+            oyunAktif = true;
+        }
+
+        function oyunuKur() {
+            zemin = new THREE.Mesh(
+                new THREE.BoxGeometry(platformGenisligi, 0.5, 400),
+                new THREE.MeshStandardMaterial({ color: 0x3a200a })
+            );
+            zemin.position.set(0, -0.25, -180);
+            sahne.add(zemin);
+
+            karpuz = karpuzUret();
+            sahne.add(karpuz);
+
+            kamera.position.set(0, 4.5, 4.5);
+            kamera.lookAt(new THREE.Vector3(0, 0.6, -1.5));
+
+            for (let i = 0; i < 6; i++) {
+                engelUret(-50 - (i * 45));
+            }
+        }
+
+        function zıpla() {
+            if (yerdeMi && oyunAktif) {
+                dikeyHiz = 0.23;
+                yerdeMi = false;
+            }
+        }
+
+        function oyunDongusu() {
+            requestAnimationFrame(oyunDongusu);
+
+            // Sadece oyunAktif ise dünya hareket edecek
+            if (oyunAktif) {
+                skor += 1;
+                document.getElementById('skor').innerText = Math.floor(skor / 5);
+
+                karpuz.position.z -= 0.18;
+                karpuz.children[0].rotation.x -= 0.1;
+
+                kamera.position.z = karpuz.position.z + 4.5;
+
+                if (!yerdeMi) {
+                    karpuz.position.y += dikeyHiz;
+                    dikeyHiz -= yercekimi;
+
+                    if (karpuz.position.y <= 0.6) {
+                        karpuz.position.y = 0.6;
+                        dikeyHiz = 0;
+                        yerdeMi = true;
+                    }
+                }
+
+                if (solDokunuldu && karpuz.position.x > -platformGenisligi / 2 + 0.4) {
+                    karpuz.position.x -= 0.1;
+                } else if (sagDokunuldu && karpuz.position.x < platformGenisligi / 2 - 0.4) {
+                    karpuz.position.x += 0.1;
+                }
+
+                const karpuzKutusu = new THREE.Box3().setFromObject(karpuz);
+
+                for (let i = engeller.length - 1; i >= 0; i--) {
+                    const engel = engeller[i];
+                    
+                    if (engel.userData.tur === 'GECIT') {
+                        let carptiMi = false;
+                        engel.children.forEach(parca => {
+                            const parcaKutusu = new THREE.Box3().setFromObject(parca);
+                            if (karpuzKutusu.intersectsBox(parcaKutusu)) carptiMi = true;
+                        });
+                        if (carptiMi) {
+                            oyunAktif = false;
+                            document.getElementById('bittiEkrani').style.display = 'block';
+                        }
+                    } else {
+                        const engelKutusu = new THREE.Box3().setFromObject(engel);
+                        if (karpuzKutusu.intersectsBox(engelKutusu)) {
+                            oyunAktif = false;
+                            document.getElementById('bittiEkrani').style.display = 'block';
+                        }
+                    }
+
+                    if (engel.position.z > kamera.position.z) {
+                        sahne.remove(engel);
+                        engeller.splice(i, 1);
+                        engelUret(karpuz.position.z - 200);
+                    }
+                }
+
+                if (karpuz.position.z < zemin.position.z - 50) {
+                    zemin.position.z -= 100;
+                }
+            }
+
+            // Oyun arka planda (başlamadan önce de) render edilmeye devam eder, böylece donuk ekran gözükmez
+            renderer.render(sahne, kamera);
+        }
+
+        // --- DOKUNMA AYARLARI ---
+        document.getElementById('solAlan').addEventListener('touchstart', (e) => { e.preventDefault(); solDokunuldu = true; });
+        document.getElementById('solAlan').addEventListener('touchend', () => { solDokunuldu = false; });
+        
+        document.getElementById('sagAlan').addEventListener('touchstart', (e) => { e.preventDefault(); sagDokunuldu = true; });
+        document.getElementById('sagAlan').addEventListener('touchend', () => { sagDokunuldu = false; });
+        
+        document.getElementById('ziplamaAlani').addEventListener('touchstart', (e) => { e.preventDefault(); zıpla(); });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') solDokunuldu = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') sagDokunuldu = true;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') zıpla();
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') solDokunuldu = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') sagDokunuldu = false;
+        });
+
+        function yenidenBaslat() {
+            engeller.forEach(e => sahne.remove(e));
+            sahne.remove(zemin);
+            sahne.remove(karpuz);
+            engeller = [];
+            skor = 0;
+            solDokunuldu = false;
+            sagDokunuldu = false;
+            yerdeMi = true;
+            document.getElementById('bittiEkrani').style.display = 'none';
+            oyunAktif = true;
+            oyunuKur();
+        }
+
+        window.addEventListener('resize', () => {
+            kamera.aspect = window.innerWidth / window.innerHeight;
+            kamera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        oyunuKur();
+        oyunDongusu();
+    </script>
+</body>
+</html>
